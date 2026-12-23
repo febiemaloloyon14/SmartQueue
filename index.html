@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>SMARTQueue: Queuing and Notification System</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- Chart.js para sa Analytics Graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="color-stripe"></div>
+
+    <header>
+      <div class="logo-area">
+        <h1 id="logo" style="cursor: pointer">
+          SMART<span>Queue</span>
+        </h1>
+      </div>
+
+      <!-- Student Navigation Links -->
+      <div class="nav-buttons" id="student-nav">
+        <button data-tab="queue-form-sec" class="active-btn">
+          Get Queue Ticket
+        </button>
+        <button data-tab="status-sec">
+          My Queue Status
+        </button>
+        <button id="btn-staff-login" class="btn-staff-link">
+          Staff Login
+        </button>
+      </div>
+
+      <!-- Staff Navigation Links -->
+      <div class="nav-buttons" id="staff-nav" style="display: none">
+        <button data-tab="dashboard-sec" class="active-btn">
+          Live Queue Management
+        </button>
+        <button data-tab="history-sec">
+          Queue History
+        </button>
+        <button id="btn-logout" class="btn-logout-nav">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- STUDENT VIEW (DEFAULT DIRECT LANDING PAGE) -->
+      <div id="view-student">
+        <!-- Queue Ticket Form -->
+        <div id="queue-form-sec" class="card">
+          <div class="card-header-logo">
+            <div class="sq-logo-box">SQ</div>
+            <h2>SMARTQueue: Queuing and Notification System</h2>
+            <p class="sub-text">
+              Fill up your details below to get your virtual queue
+              number instantly.
+            </p>
+          </div>
+
+          <form id="queue-form">
+            <div class="form-group">
+              <label for="student_name">Full Name</label>
+              <input
+                type="text"
+                id="student_name"
+                required
+                placeholder="e.g. Juan Dela Cruz"
+              />
+            </div>
+            <div class="form-group">
+              <label for="student_id_no">MCC Student ID Number</label>
+              <input
+                type="text"
+                id="student_id_no"
+                required
+                placeholder="e.g. 123-12345"
+              />
+            </div>
+            <div class="form-group">
+              <label for="service_id">Select School Service</label>
+              <select id="service_id" required>
+                <option value="">Loading services...</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary-blue">
+              Get Queue Number
+            </button>
+          </form>
+        </div>
+
+        <!-- Queue Status Section -->
+        <div
+          id="status-sec"
+          class="card yellow-accent"
+          style="display: none"
+        >
+          <h2>My Active Queue Status</h2>
+          <div class="status-grid">
+            <div class="status-box">
+              <h3>My Queue #</h3>
+              <p id="lbl-my-queue">---</p>
+            </div>
+            <div class="status-box yellow">
+              <h3>Current Serving</h3>
+              <p id="lbl-current-serving">---</p>
+            </div>
+            <div class="status-box red">
+              <h3>My Position</h3>
+              <p id="lbl-my-position">---</p>
+            </div>
+            <div class="status-box">
+              <h3>Status</h3>
+              <p
+                id="lbl-my-status"
+                style="font-size: 1.1rem; margin-top: 5px"
+              >
+                Not in queue
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAFF VIEW -->
+      <div id="view-staff" style="display: none">
+        <!-- Active Dashboard Section (Unang Makita Sa Ibabaw) -->
+        <div id="dashboard-sec">
+          <!-- 1. Active Queue Control Table -->
+          <div class="card red-accent">
+            <div class="section-title-flex">
+              <h2>Active Queue Control Management</h2>
+              <span class="badge-live">Live Updates</span>
+            </div>
+            <div style="overflow-x: auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Queue #</th>
+                    <th>Student Name</th>
+                    <th>ID No.</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-queue-tbody">
+                  <tr>
+                    <td colspan="6" style="text-align: center">
+                      Loading active queues...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. Analytics & Metrics Charts (Mosunod Sa Ubos) -->
+          <div class="card yellow-accent">
+            <h2>Queue Analytics & Traffic Metrics</h2>
+            <!-- Filled by components/weather-panel.js (Open-Meteo weather API) -->
+            <div id="weather-panel" class="weather-panel">Loading weather...</div>
+            <div class="charts-wrapper">
+              <div class="chart-container">
+                <canvas id="trafficChart"></canvas>
+              </div>
+              <div class="chart-container">
+                <canvas id="serviceChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Queue History Section -->
+        <div
+          id="history-sec"
+          class="card yellow-accent"
+          style="display: none"
+        >
+          <h2>Queue History Log</h2>
+          <div style="overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Queue #</th>
+                  <th>Student Name</th>
+                  <th>ID No.</th>
+                  <th>Service</th>
+                  <th>Final Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-queue-tbody">
+                <tr>
+                  <td colspan="5" style="text-align: center">
+                    Loading history...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAFF LOGIN MODAL / POPUP -->
+    <div
+      id="staff-login-modal"
+      class="modal-overlay"
+      style="display: none"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Staff Admin Login</h3>
+          <button type="button" id="login-close" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input
+              type="email"
+              id="login-email"
+              autocomplete="username"
+              required
+              placeholder="staff@smartqueue.com"
+            />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input
+              type="password"
+              id="login-password"
+              autocomplete="current-password"
+              required
+              placeholder="Enter password"
+            />
+          </div>
+          <button type="submit" class="btn-red-submit">
+            Log In to Dashboard
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <footer>&copy; 2026 SMARTQueue</footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
