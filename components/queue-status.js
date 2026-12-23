@@ -26,6 +26,7 @@ export async function refreshQueueStatus() {
         document.getElementById("lbl-my-queue").innerText = myQ;
         document.getElementById("lbl-current-serving").innerText = serving ? serving.queue_number : "None";
 
+        if (!mine) { document.getElementById("lbl-my-status").innerText = "No longer active"; document.getElementById("lbl-my-position").innerText = "---"; }
         if (mine) {
             document.getElementById("lbl-my-status").innerText = mine.status;
             const waitingBefore = queues.filter(q => q.service_id === mine.service_id && q.status === "Waiting" && q.id < mine.id).length;

@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST');
+header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE');
 header('Access-Control-Allow-Headers: Content-Type');
 
 session_start();
@@ -15,6 +15,27 @@ function requireStaff() {
         echo json_encode(["success" => false, "unauthorized" => true, "message" => "Please log in as staff."]);
         exit();
     }
+}
+
+// Queue collection and individual ticket resources
+if (preg_match('~^/queues(?:/([1-9][0-9]*))?$~D', $_SERVER['PATH_INFO'] ?? '', $match)) {
+    $method = $_SERVER['REQUEST_METHOD'];
+    $id = (int)($match[1] ?? 0);
+    if ($id && $method === 'DELETE') {
+        requireStaff();
+        // Keep the sequence reserved so today's next ticket cannot reuse a number.
+        $stmt = $conn->prepare("UPDATE queues SET status='Deleted', student_name='', student_id_no='' WHERE id=? AND status IN ('Waiting','Called','Serving')");
+        $stmt->execute([$id]);
+        if (!$stmt->rowCount()) {
+            http_response_code(404);
+            exit(json_encode(['success'=>false,'message'=>'Active ticket not found']));
+        }
+        exit(json_encode(['success'=>true,'deleted_id'=>$id]));
+    }
+    if ($id && $method === 'PATCH') $action='update_status';
+    elseif (!$id && $method === 'POST') $action='join_queue';
+    elseif (!$id && $method === 'GET') $action='get_queues';
+    else { http_response_code(405); exit(json_encode(['success'=>false])); }
 }
 
 // 1. GET ALL SCHOOL SERVICES
@@ -79,7 +100,7 @@ if ($action === 'get_queues') {
     $sql = "SELECT q.id, q.queue_number, q.student_name, q.student_id_no, q.service_id, q.status, q.joined_at, s.service_name
             FROM queues q
             JOIN services s ON q.service_id = s.id
-            WHERE DATE(q.joined_at) = DATE('now', 'localtime')
+            WHERE q.status <> 'Deleted' AND DATE(q.joined_at) = DATE('now', 'localtime')
             ORDER BY q.id ASC";
 
     $queues = $conn->query($sql)->fetchAll();
@@ -92,7 +113,7 @@ if ($action === 'update_status') {
     requireStaff();
 
     $input = json_decode(file_get_contents('php://input'), true);
-    $queue_id = intval($input['queue_id'] ?? 0);
+    $queue_id = $id ?? intval($input['queue_id'] ?? 0);
     $status = trim($input['status'] ?? '');
 
     $validStatuses = ['Waiting', 'Called', 'Serving', 'Completed', 'Skipped', 'Cancelled'];
@@ -103,8 +124,9 @@ if ($action === 'update_status') {
     }
 
     try {
-        $stmt = $conn->prepare("UPDATE queues SET status = ? WHERE id = ?");
+        $stmt = $conn->prepare("UPDATE queues SET status = ? WHERE id = ? AND status <> 'Deleted'");
         $stmt->execute([$status, $queue_id]);
+        if (!$stmt->rowCount()) { http_response_code(404); exit(json_encode(["success"=>false])); }
         echo json_encode(["success" => true, "message" => "Status updated successfully."]);
     } catch (PDOException $e) {
         echo json_encode(["success" => false, "message" => "Database update failed."]);
@@ -162,14 +184,14 @@ if ($action === 'get_analytics') {
     // Service Traffic Breakdown
     $serviceSql = "SELECT s.service_name, COUNT(q.id) as total
                    FROM services s
-                   LEFT JOIN queues q ON s.id = q.service_id AND DATE(q.joined_at) = DATE('now', 'localtime')
+                   LEFT JOIN queues q ON s.id = q.service_id AND q.status <> 'Deleted' AND DATE(q.joined_at) = DATE('now', 'localtime')
                    GROUP BY s.id";
     $serviceData = $conn->query($serviceSql)->fetchAll();
 
     // Hourly Traffic Distribution
     $hourlySql = "SELECT CAST(strftime('%H', joined_at) AS INTEGER) as hour_slot, COUNT(id) as total
                   FROM queues
-                  WHERE DATE(joined_at) = DATE('now', 'localtime')
+                  WHERE status <> 'Deleted' AND DATE(joined_at) = DATE('now', 'localtime')
                   GROUP BY hour_slot
                   ORDER BY hour_slot ASC";
     $hourlyData = $conn->query($hourlySql)->fetchAll();

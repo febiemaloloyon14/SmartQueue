@@ -1,6 +1,6 @@
 // Queue Table component (staff): live list of active tickets with Call / Serve / Done / Skip.
 // onChange() runs after a status update; onUnauthorized() runs when the staff session has expired.
-import { getQueues, updateStatus } from "./api.js";
+import { getQueues, updateStatus, deleteTicket } from "./api.js";
 import { escapeHtml } from "./utils.js";
 
 const ACTIVE = ["Waiting", "Called", "Serving"];
@@ -16,7 +16,8 @@ export function initQueueTable({ onChange, onUnauthorized }) {
         const status = btn.dataset.status;
 
         try {
-            const data = await updateStatus(Number(row.dataset.id), status);
+            if (status === "Delete" && !confirm("Delete " + row.dataset.number + " and erase student details?")) return;
+            const data = status === "Delete" ? await deleteTicket(Number(row.dataset.id)) : await updateStatus(Number(row.dataset.id), status);
             if (data.success) {
                 if (status === "Called") speakQueueNumber(row.dataset.number, row.dataset.service);
                 refreshQueueTable();
@@ -55,6 +56,7 @@ export async function refreshQueueTable() {
                     <button class="btn-serve" data-status="Serving">Serve</button>
                     <button class="btn-done" data-status="Completed">Done</button>
                     <button class="btn-skip" data-status="Skipped">Skip</button>
+                    <button class="btn-skip" data-status="Delete">Delete</button>
                 </td>
             </tr>
         `).join("");
